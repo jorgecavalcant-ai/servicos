@@ -66,6 +66,18 @@ footer a{color:#fff}
 nav{align-items:center}
 nav a.restrita{border:1px solid var(--marinho);border-radius:999px;padding:4px 14px}
 .pedido{display:grid;gap:6px;margin-bottom:14px;overflow-wrap:anywhere}
+.midia{position:relative}
+.cartao .midia{padding:0;gap:0}
+.midia iframe{display:block}
+.tampa{position:absolute;top:0;right:0;width:76px;height:76px;z-index:2}
+#itens img,#visor img{-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
+#itens img{cursor:zoom-in}
+.ampliar{border:0;background:var(--claro);color:var(--marinho);padding:8px;font:500 .85rem Poppins,sans-serif;cursor:pointer}
+#visor{margin:auto;width:min(960px,94vw);border:0;border-radius:14px;padding:12px}
+#visor::backdrop{background:rgba(20,10,60,.85)}
+#visor img{display:block;max-width:100%;max-height:78vh;margin:auto}
+#visor iframe{width:100%;height:min(70vh,56vw);min-height:220px;border:0}
+#visor form{display:flex;justify-content:flex-end;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -206,6 +218,11 @@ nav a.restrita{border:1px solid var(--marinho);border-radius:999px;padding:4px 1
 </div></section>
 </main>
 
+<dialog id="visor" aria-label="Trabalho ampliado">
+  <form method="dialog"><button class="btn vazio">Fechar</button></form>
+  <div id="visorMidia"></div>
+</dialog>
+
 <footer id="contato">
   <h2 style="color:#fff">Contato</h2>
   <div class="links" id="redes"></div>
@@ -277,7 +294,12 @@ function video(url) {
   const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
   const src = yt ? 'https://www.youtube.com/embed/' + yt[1]
     : url.startsWith('https://drive.google.com/') ? url : '';
-  return src ? el('iframe', { src, title: 'Vídeo do trabalho', allowFullscreen: true, loading: 'lazy' }) : null;
+  if (!src) return null;
+  const quadro = el('iframe', { title: 'Vídeo do trabalho', allowFullscreen: true, loading: 'lazy' });
+  // sem permissão para abrir outra janela: o botão do Drive não leva ao arquivo
+  quadro.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+  quadro.src = src;
+  return quadro;
 }
 function lerArquivo(f, maxMb) {
   if (f.size > maxMb * 1048576) return Promise.reject(new Error(f.name + ' passa de ' + maxMb + ' MB'));
@@ -324,6 +346,26 @@ function contatos(c) {
   }
   $('#redes').replaceChildren(...lista);
 }
+function midia(i, ampliada) {
+  const v = video(i.video_url || '');
+  const m = v || (seguro(i.imagem_url) ? imagem(i.imagem_url, i.titulo) : null);
+  if (!m) return null;
+  const caixa = el('div', { className: 'midia' }, m,
+    v && v.src.startsWith('https://drive.google.com/') ? el('span', { className: 'tampa' }) : null);
+  if (!ampliada) {
+    if (!v) m.onclick = () => ampliar(i);
+    caixa.append(el('button', { type: 'button', className: 'ampliar', textContent: 'Ampliar', onclick: () => ampliar(i) }));
+  }
+  return caixa;
+}
+function ampliar(i) {
+  $('#visorMidia').replaceChildren(midia(i, true));
+  $('#visor').showModal();
+}
+// ao fechar, remove a mídia para o vídeo parar
+$('#visor').addEventListener('close', () => $('#visorMidia').replaceChildren());
+['#itens', '#visor'].forEach(s => ['contextmenu', 'dragstart'].forEach(ev =>
+  $(s).addEventListener(ev, e => e.preventDefault())));
 function mostrarItens() {
   const itens = itensSite.filter(i => filtro === 'Todos' || i.secao === filtro);
   $('#filtros').replaceChildren(...['Todos', 'Dashboard', 'Planilha', 'Arte'].map(n => {
@@ -332,7 +374,7 @@ function mostrarItens() {
     return b;
   }));
   $('#itens').replaceChildren(...(itens.length ? itens.map(i => el('article', { className: 'cartao' },
-    video(i.video_url || '') || (seguro(i.imagem_url) ? imagem(i.imagem_url, i.titulo) : null),
+    midia(i),
     el('div', {}, el('span', { className: 'nota', textContent: i.secao }), el('h3', { textContent: i.titulo }),
       el('p', { textContent: i.descricao, className: 'pre' }),
       seguro(i.link) ? link('Saiba mais', i.link) : null))) : [el('p', { textContent: 'Em breve, novos trabalhos aqui.' })]));
