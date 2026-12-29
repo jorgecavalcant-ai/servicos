@@ -115,7 +115,7 @@ footer a{color:#fff}
     </div>
     <label>Descreva como você quer *<textarea name="descricao" required maxlength="3000"></textarea></label>
     <div id="blocoEscopo" class="caixa" hidden>
-      <p>Para orçar o seu dashboard, preencha também o Escopo do Projeto. Depois, volte aqui e envie o pedido.</p>
+      <p>Para orçar o seu dashboard, preencha o Escopo do Projeto e envie o pedido.</p>
       <div class="acoes"><a class="btn vazio" id="escopo" href="https://forms.gle/uSnESHvuBU3voF3B6" target="_blank" rel="noopener">Abrir Escopo do Projeto</a></div>
     </div>
     <div id="extras" hidden style="display:grid;gap:14px">
@@ -144,7 +144,7 @@ footer a{color:#fff}
   </form>
   <div id="painel" hidden>
     <div class="filtros" id="abas">
-      <button data-aba="pedidos" aria-pressed="true">Pedidos</button>
+      <button data-aba="pedidos" id="abaPedidos" aria-pressed="true">Pedidos</button>
       <button data-aba="pagina" aria-pressed="false">Textos e contatos</button>
       <button data-aba="trabalhos" aria-pressed="false">Trabalhos, fotos e vídeos</button>
       <button id="atualizar">Atualizar</button>
@@ -336,14 +336,16 @@ async function carregarSite() {
 const fp = $('#fPedido');
 function tipoMudou() {
   const planilha = fp.tipo.value === 'Planilha';
+  const dashboard = fp.tipo.value === 'Dashboard';
+  // no Dashboard, ficam só a escolha e o aviso do Escopo
+  fp.querySelectorAll(':scope > *, .duas > label').forEach(c => {
+    if (!c.contains(fp.tipo)) c.hidden = dashboard;
+  });
   $('#extras').hidden = !planilha;
   $('#blocoEscopo').hidden = fp.tipo.value !== 'Dashboard';
   fp.colunas_planilha.required = fp.instrucoes_calculo.required = planilha;
 }
-fp.tipo.onchange = () => {
-  tipoMudou();
-  if (fp.tipo.value === 'Dashboard') window.open($('#escopo').href, '_blank', 'noopener');
-};
+fp.tipo.onchange = tipoMudou;
 $('#quero').onclick = () => { fp.tipo.value = 'Planilha'; tipoMudou(); $('#pedido').scrollIntoView(); };
 fp.onsubmit = ev => {
   ev.preventDefault();
@@ -415,6 +417,8 @@ async function acao(dados, ok) {
 }
 
 function mostrarPedidos() {
+  const novos = dadosAdmin.pedidos.filter(p => p.status === 'Novo').length;
+  $('#abaPedidos').textContent = 'Pedidos' + (novos ? ' (' + novos + (novos > 1 ? ' novos)' : ' novo)') : '');
   const campos = [['descricao', 'Pedido'], ['prazo_desejado', 'Prazo'], ['email', 'E-mail'], ['colunas_planilha', 'Colunas'],
     ['instrucoes_calculo', 'Cálculos'], ['cores_preferidas', 'Cores']];
   const lista = [...dadosAdmin.pedidos].reverse().map(p => {
