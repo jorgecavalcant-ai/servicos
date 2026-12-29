@@ -165,7 +165,8 @@ nav a.restrita{border:1px solid var(--marinho);border-radius:999px;padding:4px 1
           <label>Nome ou marca<input name="nome_marca"></label>
           <label>Título principal<input name="titulo"></label>
           <label>WhatsApp<input name="whatsapp"></label>
-          <label>E-mail<input name="email" type="email"></label>
+          <label>E-mail (deixe vazio para não mostrar)<input name="email" type="email"></label>
+          <label>LinkedIn (link)<input name="linkedin" type="url"></label>
           <label>Instagram (um ou dois links, separados por espaço)<input name="instagram"></label>
           <label>Facebook (link)<input name="facebook" type="url"></label>
           <label>Formulário de Escopo<input name="link_escopo" type="url"></label>
@@ -313,6 +314,7 @@ function contatos(c) {
   const lista = [];
   if (zap(numero)) lista.push(contato('fa-brands fa-whatsapp', telefone(numero), zap(numero), 'WhatsApp'));
   if (c.email) lista.push(contato('fa-solid fa-envelope', c.email, 'mailto:' + c.email, 'E-mail'));
+  if (seguro(c.linkedin)) lista.push(contato('fa-brands fa-linkedin', '@' + decodeURIComponent(perfil(c.linkedin)), c.linkedin, 'LinkedIn'));
   (insta.length ? insta : [INSTAGRAM]).forEach(u =>
     lista.push(contato('fa-brands fa-instagram', '@' + perfil(u), u, 'Instagram')));
   if (seguro(c.facebook)) {
